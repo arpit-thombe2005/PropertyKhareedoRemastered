@@ -1,7 +1,4 @@
 <?php
-// Enable full error reporting during development (disable on production)
-ini_set('display_errors', 1);
-error_reporting(E_ALL);
 
 // Set JSON response header
 header('Content-Type: application/json');
@@ -11,9 +8,8 @@ require_once __DIR__ . '/db.php';
 
 // Check database connection
 if (!isset($conn) || $conn === false) {
-    $err = ['error' => 'Database connection not found'];
-    file_put_contents(__DIR__ . '/debug_errors.log', json_encode($err) . PHP_EOL, FILE_APPEND);
-    echo json_encode($err);
+    http_response_code(500);
+    echo json_encode(['error' => 'Database connection not found']);
     exit;
 }
 
@@ -57,9 +53,8 @@ if ($maxPrice === null) $maxPrice = 1000000;
 
 // Validate price range
 if ($minPrice > $maxPrice) {
-    $err = ['error' => 'Minimum price cannot be greater than maximum price'];
-    file_put_contents(__DIR__ . '/debug_errors.log', json_encode($err) . PHP_EOL, FILE_APPEND);
-    echo json_encode($err);
+    http_response_code(400);
+    echo json_encode(['error' => 'Minimum price cannot be greater than maximum price']);
     exit;
 }
 
@@ -89,18 +84,14 @@ if (!empty($city) && $city !== 'all') {
     $params[] = $city;
 }
 
-// Log SQL and parameters for debug
-file_put_contents(__DIR__ . '/debug_queries.log', $sql . " | Params: " . json_encode($params) . PHP_EOL, FILE_APPEND);
-
 // Execute query
 $result = pg_query_params($conn, $sql, $params);
 if (!$result) {
-    $err = [
+    http_response_code(500);
+    echo json_encode([
         'error' => 'Failed to execute query',
         'details' => pg_last_error($conn)
-    ];
-    file_put_contents(__DIR__ . '/debug_errors.log', json_encode($err) . PHP_EOL, FILE_APPEND);
-    echo json_encode($err);
+    ]);
     exit;
 }
 
@@ -109,9 +100,6 @@ $properties = [];
 while ($row = pg_fetch_assoc($result)) {
     // Clean and encode p_address safely
     $cleanAddress = clean_utf8_string($row['p_address']);
-
-    // Log each row (optional, comment out if too large)
-    file_put_contents(__DIR__ . '/debug_data.log', print_r($row, true) . PHP_EOL, FILE_APPEND);
 
     $properties[] = [
         'city' => $row['city'],
@@ -130,14 +118,11 @@ pg_free_result($result);
 // Encode response to JSON and check for encoding errors
 $json = json_encode($properties);
 if ($json === false) {
-    $errorMsg = json_last_error_msg();
-    $response = [
+    http_response_code(500);
+    echo json_encode([
         'error' => 'JSON encoding error',
-        'details' => $errorMsg,
-        'data_sample' => array_slice($properties, 0, 1),
-    ];
-    file_put_contents(__DIR__ . '/debug_errors.log', json_encode($response) . PHP_EOL, FILE_APPEND);
-    echo json_encode($response);
+        'details' => json_last_error_msg()
+    ]);
     exit;
 }
 

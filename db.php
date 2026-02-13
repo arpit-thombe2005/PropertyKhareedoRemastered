@@ -1,8 +1,6 @@
 <?php
 // db.php — Neon PostgreSQL Database connection using connection string
 
-error_reporting(E_ALL);
-ini_set('display_errors', 1);
 
 // Get connection string from environment variable
 // Format: "host=hostname port=5432 dbname=database user=username password=password"
@@ -49,12 +47,10 @@ if (strpos($connectionString, 'postgresql://') === 0 || strpos($connectionString
 $conn = pg_connect($connectionString);
 
 if ($conn === false) {
-    $error = pg_last_error();
-    file_put_contents(__DIR__ . '/db_error.log', $error . PHP_EOL, FILE_APPEND);
     http_response_code(500);
     die(json_encode([
         'error' => 'Database connection failed',
-        'details' => $error
+        'details' => pg_last_error()
     ]));
 }
 // Connection resource is $conn to be used in other scripts

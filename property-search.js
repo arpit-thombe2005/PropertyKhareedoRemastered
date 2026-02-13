@@ -3,16 +3,8 @@ document.addEventListener('DOMContentLoaded', () => {
   const resultsDiv = document.getElementById('propertyResults');
   const globalErrorMsg = document.getElementById('formErrorMessage');
 
-  if (!form) {
-    console.error('Search form with id="propertySearchForm" not found!');
+  if (!form || !resultsDiv) {
     return;
-  }
-  if (!resultsDiv) {
-    console.error('Results container with id="propertyResults" not found!');
-    return;
-  }
-  if (!globalErrorMsg) {
-    console.warn('Global error message element with id="formErrorMessage" not found.');
   }
 
   function clearFieldError(id) {
@@ -158,7 +150,6 @@ document.addEventListener('DOMContentLoaded', () => {
     try {
       return JSON.parse(text);
     } catch (error) {
-      console.error('Failed parsing JSON:', error, 'Response text:', text);
       throw new Error('Invalid JSON returned from server');
     }
   }
@@ -192,8 +183,6 @@ document.addEventListener('DOMContentLoaded', () => {
       max_price: maxVal,
       p_type: p_type
     });
-
-    console.log('Fetching URL:', url);
 
     resultsDiv.textContent = 'Loading properties…';
     resultsDiv.classList.add('loading');
@@ -298,7 +287,6 @@ window.addEventListener('DOMContentLoaded', () => {
           document.querySelector('.dropdown-content').classList.remove('show');
         })
         .catch(err => {
-          console.error(err);
           alert("Please log in to view profile.");
         });
     });

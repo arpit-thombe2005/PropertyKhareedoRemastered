@@ -91,7 +91,6 @@ try {
 
 } catch (Exception $ex) {
     http_response_code(500);
-    // Log the actual error for debugging (don't show to user in production)
     error_log("Forgot password error: " . $ex->getMessage());
     echo json_encode(['error' => 'Server error. Please try again later.']);
 }

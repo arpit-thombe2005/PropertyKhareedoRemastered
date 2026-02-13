@@ -134,17 +134,6 @@ if (form) {
         }
         
         // If all validations pass
-        console.log('Form Data:', {
-            fname: document.getElementById('fname').value,
-            mname: document.getElementById('mname').value,
-            lname: document.getElementById('lname').value,
-            email: document.getElementById('email').value,
-            password: password,
-            gender: document.getElementById('gender').value,
-            phone: phone,
-            alternatePhone: altPhone
-        });
-
         showLoadingDots($submitBtn);
 
         fetch('registration.php', {
