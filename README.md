@@ -42,20 +42,77 @@ PropertyKhareedo/
 - **Email Notifications** (via PHPMailer)
 
 ## Requirements
-- PHP 7.x or higher
-- Microsoft Azure Database
-- Web server (Apache/Nginx)
-- Composer (for PHPMailer dependencies if needed)
+- PHP 8.2 or higher
+- Neon PostgreSQL Database (or any PostgreSQL 12+)
+- Web server (Apache/Nginx) or Docker
+- PostgreSQL PHP extension (pdo_pgsql)
+
+## Database Setup
+
+### Local Development
+1. Create a Neon PostgreSQL database at [neon.tech](https://neon.tech)
+2. Copy `.env.example` to `.env` and update with your database credentials
+3. Run the migration script `migrate_to_neon.sql` in your Neon SQL Editor
+4. (Optional) If migrating from Azure SQL, run `migrate_data.php` once
+
+### Production Deployment
+See `DEPLOYMENT.md` for detailed instructions on deploying to Koyeb.
 
 ## Setup Instructions
-1. Clone or extract the repository into your web server directory.
-2. Configure database connection in `db.php`.
-3. Import database schema (not provided here; create according to usage in PHP files).
-4. Ensure `PHPMailer/` is properly configured for email features.
-5. Don't forget to add extensions from SQLSRV512.zip to your xampp/php/php.ini file.
-6. Access the site via `http://localhost/PropertyKhareedo/`.
+
+### Local Development
+1. Clone or extract the repository into your web server directory
+2. Copy `.env.example` to `.env` and configure:
+   - Database credentials (Neon PostgreSQL)
+   - Email/SMTP settings
+   - Application URL
+3. Run `migrate_to_neon.sql` in your Neon database to create tables
+4. Ensure PHP PostgreSQL extension is installed:
+   ```bash
+   # Ubuntu/Debian
+   sudo apt-get install php-pgsql
+   
+   # macOS (Homebrew)
+   brew install php-pgsql
+   ```
+5. Access the site via `http://localhost/PropertyKhareedo/`
+
+### Docker Development
+```bash
+cd PropertyKhareedo
+docker build -t propertykhareedo .
+docker run -p 8080:80 --env-file .env propertykhareedo
+```
+
+## Deployment
+
+This application is configured for deployment on **Koyeb** with **Neon PostgreSQL**. 
+
+**Quick Start:**
+1. See `DEPLOYMENT.md` for complete deployment instructions
+2. Push code to GitHub
+3. Connect repository to Koyeb
+4. Configure environment variables in Koyeb dashboard
+5. Deploy!
+
+## Project Files
+
+### Database & Configuration
+- `db.php` - PostgreSQL database connection
+- `migrate_to_neon.sql` - Database schema creation script
+- `migrate_data.php` - Data migration script (Azure SQL → Neon)
+- `.env.example` - Environment variables template
+- `Dockerfile` - Docker configuration for deployment
+- `koyeb.yaml` - Koyeb deployment configuration
+
+### Deployment Files
+- `DEPLOYMENT.md` - Complete deployment guide
+- `.htaccess` - Apache configuration
+- `.dockerignore` - Docker ignore patterns
 
 ## Notes
-- Log files in the root directory (`*.log`) help debug issues.
-- Images are stored in the `images/` folder.
-- PHPMailer library is included for email functionality.
+- Log files in the root directory (`*.log`) help debug issues
+- Images are stored in the `images/` folder
+- PHPMailer library is included for email functionality
+- Environment variables are used for all sensitive configuration
+- Never commit `.env` file to version control

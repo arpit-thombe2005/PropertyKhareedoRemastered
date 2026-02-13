@@ -1,0 +1,25 @@
+name: propertykhareedo
+type: web
+build:
+  type: dockerfile
+  dockerfile: Dockerfile
+run:
+  type: docker
+  env:
+    - name: DATABASE_URL
+      secret: true
+    - name: APP_URL
+      value: ${APP_URL}
+    - name: SMTP_HOST
+      value: ${SMTP_HOST}
+    - name: SMTP_PORT
+      value: ${SMTP_PORT}
+    - name: SMTP_USER
+      value: ${SMTP_USER}
+    - name: SMTP_PASS
+      secret: true
+    - name: SMTP_FROM_EMAIL
+      value: ${SMTP_FROM_EMAIL}
+    - name: SMTP_FROM_NAME
+      value: ${SMTP_FROM_NAME}
+

@@ -18,15 +18,15 @@ $userId = $_SESSION['user_id'];
 try {
     $sql = "SELECT Fname, Mname, Lname, email, username, gender, phone, altPhone
             FROM users
-            WHERE id = ?";
+            WHERE id = $1";
     $params = [$userId];
-    $stmt = sqlsrv_query($conn, $sql, $params);
+    $result = pg_query_params($conn, $sql, $params);
 
-    if ($stmt === false) {
-        throw new Exception(print_r(sqlsrv_errors(), true));
+    if ($result === false) {
+        throw new Exception(pg_last_error($conn));
     }
 
-    $user = sqlsrv_fetch_array($stmt, SQLSRV_FETCH_ASSOC);
+    $user = pg_fetch_assoc($result);
 
     if ($user) {
         echo json_encode($user);

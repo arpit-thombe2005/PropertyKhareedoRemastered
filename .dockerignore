@@ -1,0 +1,10 @@
+*.log
+*.md
+.env
+.git
+.gitignore
+node_modules
+*.log
+debug_*.log
+db_error.log
+

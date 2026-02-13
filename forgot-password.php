@@ -1,7 +1,7 @@
 <?php
 session_start();
 header('Content-Type: application/json');
-require 'db.php'; // Your SQLSRV DB connection file
+require 'db.php'; // PostgreSQL DB connection file
 
 // ✅ Correct PHPMailer namespace
 use PHPMailer\PHPMailer\PHPMailer;
@@ -24,15 +24,15 @@ try {
     }
 
     // ✅ Fetch user from DB
-    $sql = "SELECT id, email FROM users WHERE username = ? OR email = ?";
+    $sql = "SELECT id, email FROM users WHERE username = $1 OR email = $2";
     $params = [$usernameOrEmail, $usernameOrEmail];
-    $stmt = sqlsrv_query($conn, $sql, $params);
+    $result = pg_query_params($conn, $sql, $params);
 
-    if ($stmt === false) {
-        throw new Exception('Database error: ' . print_r(sqlsrv_errors(), true));
+    if ($result === false) {
+        throw new Exception('Database error: ' . pg_last_error($conn));
     }
 
-    $user = sqlsrv_fetch_array($stmt, SQLSRV_FETCH_ASSOC);
+    $user = pg_fetch_assoc($result);
 
     if (!$user || empty($user['email'])) {
         http_response_code(404);
@@ -45,29 +45,32 @@ try {
     $expiry = date('Y-m-d H:i:s', time() + 3600); // 1 hour from now
 
     // ✅ Save reset token & expiry to DB
-    $updateSql = "UPDATE users SET reset_token = ?, reset_expiry = ? WHERE id = ?";
+    $updateSql = "UPDATE users SET reset_token = $1, reset_expiry = $2 WHERE id = $3";
     $updateParams = [$token, $expiry, $user['id']];
-    $updateStmt = sqlsrv_query($conn, $updateSql, $updateParams);
+    $updateResult = pg_query_params($conn, $updateSql, $updateParams);
 
-    if ($updateStmt === false) {
-        throw new Exception('Database error (update): ' . print_r(sqlsrv_errors(), true));
+    if ($updateResult === false) {
+        throw new Exception('Database error (update): ' . pg_last_error($conn));
     }
 
     // ✅ Create password reset link
-    $resetUrl = 'https://propertykhareeedo-gxbndnazhfbsffe3.canadacentral-01.azurewebsites.net/homepage.html?token=' . urlencode($token);
+    $appUrl = getenv('APP_URL') ?: 'https://your-app-name.koyeb.app';
+    $resetUrl = $appUrl . '/homepage.html?token=' . urlencode($token);
 
     // ✅ PHPMailer setup
     $mail = new PHPMailer(true);
     $mail->isSMTP();
-    $mail->Host       = 'smtp.gmail.com';
+    $mail->Host       = getenv('SMTP_HOST') ?: 'smtp.gmail.com';
     $mail->SMTPAuth   = true;
-    $mail->Username   = 'arpitthombe2005@gmail.com'; // Your Gmail
-    $mail->Password   = 'cqar uvdz dbcd bmon';    // Gmail App Password, NOT your real email password
+    $mail->Username   = getenv('SMTP_USER') ?: 'your-email@gmail.com';
+    $mail->Password   = getenv('SMTP_PASS') ?: ''; // Gmail App Password
     $mail->SMTPSecure = 'tls';
-    $mail->Port       = 587;
+    $mail->Port       = (int)(getenv('SMTP_PORT') ?: 587);
 
     // ✅ Email headers & content
-    $mail->setFrom('no-reply@propertykhareedo.com', 'PropertyKhareedo');
+    $fromEmail = getenv('SMTP_FROM_EMAIL') ?: 'no-reply@propertykhareedo.com';
+    $fromName = getenv('SMTP_FROM_NAME') ?: 'PropertyKhareedo';
+    $mail->setFrom($fromEmail, $fromName);
     $mail->addAddress($user['email']); // Send to user's email
 
     $mail->isHTML(true);

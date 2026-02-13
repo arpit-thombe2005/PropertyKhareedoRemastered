@@ -38,13 +38,12 @@ $password_hash = password_hash($password, PASSWORD_BCRYPT);
 
 try {
     // Check if email already exists (prepare statement)
-    $sqlCheck = "SELECT COUNT(*) AS count FROM users WHERE email = ?";
-    $paramsCheck = [$email];
-    $stmtCheck = sqlsrv_query($conn, $sqlCheck, $paramsCheck);
-    if ($stmtCheck === false) {
-        throw new Exception(print_r(sqlsrv_errors(), true));
+    $sqlCheck = "SELECT COUNT(*) AS count FROM users WHERE email = $1";
+    $resultCheck = pg_query_params($conn, $sqlCheck, [$email]);
+    if ($resultCheck === false) {
+        throw new Exception(pg_last_error($conn));
     }
-    $row = sqlsrv_fetch_array($stmtCheck, SQLSRV_FETCH_ASSOC);
+    $row = pg_fetch_assoc($resultCheck);
     if ($row['count'] > 0) {
         http_response_code(409);
         echo json_encode(['error' => 'Email already exists']);
@@ -52,12 +51,12 @@ try {
     }
 
     $sqlInsert = "INSERT INTO users (Fname, Mname, Lname, email, username, password_hash, gender, phone, altPhone) 
-                  VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)";
+                  VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)";
     $paramsInsert = [$fname, $mname, $lname, $email, $username, $password_hash, $gender, $phone, $altPhone];
 
-    $stmtInsert = sqlsrv_query($conn, $sqlInsert, $paramsInsert);
-    if ($stmtInsert === false) {
-    $sqlErrs = print_r(sqlsrv_errors(), true);
+    $resultInsert = pg_query_params($conn, $sqlInsert, $paramsInsert);
+    if ($resultInsert === false) {
+    $sqlErrs = pg_last_error($conn);
     error_log("SQL ERROR: " . $sqlErrs);
     http_response_code(500);
     echo json_encode(['error' => 'Database error', 'details' => $sqlErrs]);

@@ -20,15 +20,15 @@ if (!$username || !$password) {
 
 try {
     // Fetch user by username
-    $sql = "SELECT id, username, password_hash FROM users WHERE username = ?";
+    $sql = "SELECT id, username, password_hash FROM users WHERE username = $1";
     $params = [$username];
-    $stmt = sqlsrv_query($conn, $sql, $params);
+    $result = pg_query_params($conn, $sql, $params);
 
-    if ($stmt === false) {
-        throw new Exception(print_r(sqlsrv_errors(), true));
+    if ($result === false) {
+        throw new Exception(pg_last_error($conn));
     }
 
-    $user = sqlsrv_fetch_array($stmt, SQLSRV_FETCH_ASSOC);
+    $user = pg_fetch_assoc($result);
 
     // Verify user exists and password is correct
     if (!$user || !password_verify($password, $user['password_hash'])) {

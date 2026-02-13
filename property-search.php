@@ -64,46 +64,40 @@ if ($minPrice > $maxPrice) {
 }
 
 // Start SQL query with p_address included (trim whitespace on p_status)
-$sql = "SELECT city, p_type, p_name, price_lakhs, image_url, p_address, LOWER(LTRIM(RTRIM(p_status))) AS p_status FROM Properties WHERE 1=1";
+$sql = "SELECT city, p_type, p_name, price_lakhs, image_url, p_address, LOWER(TRIM(p_status)) AS p_status FROM Properties WHERE 1=1";
 $params = [];
+$paramCount = 0;
 
 // Add price filter
-$sql .= " AND price_lakhs BETWEEN ? AND ?";
+$paramCount++;
+$sql .= " AND price_lakhs BETWEEN $" . $paramCount . " AND $" . ($paramCount + 1);
 $params[] = $minPrice;
 $params[] = $maxPrice;
+$paramCount++;
 
 // Property type filter if provided and not "all"
 if (!empty($p_type) && $p_type !== 'all') {
-    $sql .= " AND LOWER(p_type) = ?";
+    $paramCount++;
+    $sql .= " AND LOWER(p_type) = $" . $paramCount;
     $params[] = $p_type;
 }
 
 // City filter if provided and not "all"
 if (!empty($city) && $city !== 'all') {
-    $sql .= " AND LOWER(city) = ?";
+    $paramCount++;
+    $sql .= " AND LOWER(city) = $" . $paramCount;
     $params[] = $city;
 }
 
 // Log SQL and parameters for debug
 file_put_contents(__DIR__ . '/debug_queries.log', $sql . " | Params: " . json_encode($params) . PHP_EOL, FILE_APPEND);
 
-// Prepare statement
-$stmt = sqlsrv_prepare($conn, $sql, $params);
-if (!$stmt) {
+// Execute query
+$result = pg_query_params($conn, $sql, $params);
+if (!$result) {
     $err = [
-        'error' => 'Failed to prepare statement',
-        'details' => sqlsrv_errors()
-    ];
-    file_put_contents(__DIR__ . '/debug_errors.log', json_encode($err) . PHP_EOL, FILE_APPEND);
-    echo json_encode($err);
-    exit;
-}
-
-// Execute statement
-if (!sqlsrv_execute($stmt)) {
-    $err = [
-        'error' => 'Failed to execute statement',
-        'details' => sqlsrv_errors()
+        'error' => 'Failed to execute query',
+        'details' => pg_last_error($conn)
     ];
     file_put_contents(__DIR__ . '/debug_errors.log', json_encode($err) . PHP_EOL, FILE_APPEND);
     echo json_encode($err);
@@ -112,7 +106,7 @@ if (!sqlsrv_execute($stmt)) {
 
 // Fetch results
 $properties = [];
-while ($row = sqlsrv_fetch_array($stmt, SQLSRV_FETCH_ASSOC)) {
+while ($row = pg_fetch_assoc($result)) {
     // Clean and encode p_address safely
     $cleanAddress = clean_utf8_string($row['p_address']);
 
@@ -130,8 +124,8 @@ while ($row = sqlsrv_fetch_array($stmt, SQLSRV_FETCH_ASSOC)) {
     ];
 }
 
-// Free statement resource
-sqlsrv_free_stmt($stmt);
+// Free result resource
+pg_free_result($result);
 
 // Encode response to JSON and check for encoding errors
 $json = json_encode($properties);

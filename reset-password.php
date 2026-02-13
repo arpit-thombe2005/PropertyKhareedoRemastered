@@ -14,22 +14,18 @@ if (!$token || !$password) {
 }
 
 // Find user by token and check expiry
-$sql = "SELECT id, reset_expiry FROM users WHERE reset_token = ?";
+$sql = "SELECT id, reset_expiry FROM users WHERE reset_token = $1";
 $params = [$token];
-$stmt = sqlsrv_query($conn, $sql, $params);
-$user = sqlsrv_fetch_array($stmt, SQLSRV_FETCH_ASSOC);
+$result = pg_query_params($conn, $sql, $params);
+$user = pg_fetch_assoc($result);
 
 if (!$user) {
     http_response_code(400);
     echo json_encode(['error'=>'Invalid or expired token.']);
     exit;
 }
-if ($user['reset_expiry'] instanceof DateTime) {
-    $expiryTimestamp = $user['reset_expiry']->getTimestamp();
-} else {
-    // if it is string, convert normally
-    $expiryTimestamp = strtotime($user['reset_expiry']);
-}
+// PostgreSQL returns timestamp as string, convert to timestamp
+$expiryTimestamp = strtotime($user['reset_expiry']);
 
 if ($expiryTimestamp < time()) {
     http_response_code(400);
@@ -40,9 +36,9 @@ if ($expiryTimestamp < time()) {
 
 // Hash new password and update user
 $password_hash = password_hash($password, PASSWORD_DEFAULT);
-$sql = "UPDATE users SET password_hash = ?, reset_token = NULL, reset_expiry = NULL WHERE id = ?";
+$sql = "UPDATE users SET password_hash = $1, reset_token = NULL, reset_expiry = NULL WHERE id = $2";
 $params = [$password_hash, $user['id']];
-$res = sqlsrv_query($conn, $sql, $params);
+$res = pg_query_params($conn, $sql, $params);
 
 if ($res === false) {
     http_response_code(500);
